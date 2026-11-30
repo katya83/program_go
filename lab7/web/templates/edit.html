@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Редактировать трату</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    {{template "header"}}
+ 
+    <main>
+        <h1>Редактировать трату</h1>
+ 
+        {{if .Errors}}
+        <div class="error">
+            <ul>
+                {{range .Errors}}
+                <li>{{.}}</li>
+                {{end}}
+            </ul>
+        </div>
+        {{end}}
+ 
+        <form method="POST" action="/expenses/{{.ID}}/edit">
+            <p>Сумма: <input type="text" name="amount" value="{{.Amount}}"></p>
+            <p>Описание: <input type="text" name="description" value="{{.Description}}"></p>
+            <p>Категория:
+                <select name="category_id">
+                    <option value="">Выберите категорию</option>
+                    {{range .Categories}}
+                    <option value="{{.ID}}" {{if eq .ID $.CategoryID}}selected{{end}}>{{.Name}}</option>
+                    {{end}}
+                </select>
+            </p>
+            <p>Дата: <input type="date" name="date" value="{{.Date}}"></p>
+            <button type="submit">Сохранить</button>
+            <a href="/expenses">Отмена</a>
+        </form>
+    </main>
+ 
+    {{template "footer"}}
+</body>
+</html>

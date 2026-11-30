@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Статистика</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    {{template "header"}}
+ 
+    <main>
+        <h1>Статистика</h1>
+ 
+        <p>
+            Период для диаграммы по категориям:
+            С: <input type="date" id="from">
+            По: <input type="date" id="to">
+            Год для диаграммы по месяцам: <input type="number" id="year" value="{{.Year}}" min="2000" max="2100">
+            <button type="button" id="apply">Показать</button>
+        </p>
+ 
+        <h2>Траты по категориям</h2>
+        <div class="chart"><canvas id="categoryChart"></canvas></div>
+ 
+        <h2>Траты по месяцам</h2>
+        <div class="chart"><canvas id="monthChart"></canvas></div>
+    </main>
+ 
+    {{template "footer"}}
+ 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const colors = ['#2c5282', '#38a169', '#d69e2e', '#dd6b20', '#805ad5', '#e53e3e', '#319795'];
+        const monthNames = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+ 
+        let categoryChart;
+        let monthChart;
+ 
+        // Круговая диаграмма: данные приходят с /api/stats/by-category
+        async function loadCategoryChart() {
+            const from = document.getElementById('from').value;
+            const to = document.getElementById('to').value;
+ 
+            const response = await fetch('/api/stats/by-category?from=' + from + '&to=' + to);
+            const data = await response.json();
+ 
+            if (categoryChart) {
+                categoryChart.destroy(); // убираем старый график перед новым
+            }
+            categoryChart = new Chart(document.getElementById('categoryChart'), {
+                type: 'pie',
+                data: {
+                    labels: data.map(item => item.category),
+                    datasets: [{ data: data.map(item => item.total), backgroundColor: colors }]
+                }
+            });
+        }
+ 
+        // Столбчатая диаграмма: данные приходят с /api/stats/by-month
+        async function loadMonthChart() {
+            const year = document.getElementById('year').value;
+ 
+            const response = await fetch('/api/stats/by-month?year=' + year);
+            const data = await response.json();
+ 
+            if (monthChart) {
+                monthChart.destroy();
+            }
+            monthChart = new Chart(document.getElementById('monthChart'), {
+                type: 'bar',
+                data: {
+                    labels: monthNames,
+                    datasets: [{
+                        label: 'Сумма трат',
+                        data: data.map(item => item.total),
+                        backgroundColor: '#2c5282'
+                    }]
+                }
+            });
+        }
+ 
+        function loadCharts() {
+            loadCategoryChart();
+            loadMonthChart();
+        }
+ 
+        document.getElementById('apply').addEventListener('click', loadCharts);
+        loadCharts(); // первая загрузка при открытии страницы
+    </script>
+</body>
+</html>
